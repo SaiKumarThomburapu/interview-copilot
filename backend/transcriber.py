@@ -42,6 +42,8 @@ class SourceTranscriber(threading.Thread):
         self.dg_client = None
         if HAS_DEEPGRAM and Settings.DEEPGRAM_API_KEY:
             self.dg_client = DeepgramClient(Settings.DEEPGRAM_API_KEY)
+            
+        self.session_text = ""
 
     def run(self):
         self.is_running = True
@@ -69,30 +71,7 @@ class SourceTranscriber(threading.Thread):
             # Send FINAL results incrementally to UI
             asyncio.run_coroutine_threadsafe(self.transcript_callback(sentence, self.label, is_final=True), self.loop)
             
-            if hasattr(self, 'utterance_timer') and self.utterance_timer:
-                self.utterance_timer.cancel()
-            
-            if not hasattr(self, 'utterance_buffer'):
-                self.utterance_buffer = ""
-                
-            self.utterance_buffer += (" " + sentence.strip() if self.utterance_buffer else sentence.strip())
-            
-            def finalize():
-                final_text = getattr(self, 'utterance_buffer', '').strip()
-                self.utterance_buffer = ""
-                if not final_text: return
-                
-                is_trigger = False
-                q_starters = ["what", "how", "why", "can", "could", "would", "tell", "where", "when", "describe", "explain"]
-                if final_text.endswith('?') or any(final_text.lower().startswith(word) for word in q_starters) or len(final_text.split()) > 4:
-                    is_trigger = True
-                
-                if is_trigger:
-                    asyncio.run_coroutine_threadsafe(self.event_callback(final_text, self.label), self.loop)
-
-            # Wait 3.0 solid seconds after the latest word to consider the thought absolutely complete
-            self.utterance_timer = threading.Timer(3.0, finalize)
-            self.utterance_timer.start()
+            self.session_text += (" " + sentence.strip() if self.session_text else sentence.strip())
 
         dg_connection.on(LiveTranscriptionEvents.Transcript, on_message)
         
@@ -128,6 +107,9 @@ class SourceTranscriber(threading.Thread):
             print(f"Deepgram stream error ({self.label}): {e}")
         finally:
             dg_connection.finish()
+            if self.session_text.strip():
+                asyncio.run_coroutine_threadsafe(self.event_callback(self.session_text.strip(), self.label), self.loop)
+            self.session_text = ""
 
     def _run_local(self):
         """Fallback local transcription using Faster-Whisper"""
@@ -167,19 +149,16 @@ class SourceTranscriber(threading.Thread):
                         full_text = " ".join([s.text for s in segments_generator]).strip()
                         
                         if full_text:
-                            is_trigger = False
-                            q_starters = ["what", "how", "why", "can", "could", "would", "tell", "where", "when", "describe", "explain"]
-                            lower_text = full_text.lower()
-                            if full_text.endswith('?') or any(lower_text.startswith(word) for word in q_starters) or len(full_text.split()) > 5:
-                                is_trigger = True
-                            
+                            self.session_text += (" " + full_text.strip() if self.session_text else full_text.strip())
                             asyncio.run_coroutine_threadsafe(self.transcript_callback(full_text, self.label), self.loop)
-                            if is_trigger:
-                                asyncio.run_coroutine_threadsafe(self.event_callback(full_text, self.label), self.loop)
                                 
                     time.sleep(0.01)
         except Exception as e:
             print(f"Local Whisper thread error ({self.label}): {e}")
+        finally:
+            if self.session_text.strip():
+                asyncio.run_coroutine_threadsafe(self.event_callback(self.session_text.strip(), self.label), self.loop)
+            self.session_text = ""
 
     def stop(self):
         self.is_running = False

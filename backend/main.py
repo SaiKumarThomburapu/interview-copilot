@@ -92,8 +92,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     # Use new single transcription method
                     asyncio.create_task(pipeline.start_single_transcription(transcript_callback, question_callback))
             elif cmd.get("action") == "stop":
-                pipeline.stop()
-                llm.clear_history() 
+                pipeline.stop() 
             elif cmd.get("action") == "manual_question":
                 text = cmd.get("text", "")
                 if text:

@@ -20,6 +20,7 @@ function App() {
   
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [interimTranscript, setInterimTranscript] = useState<{data: string, speaker: string} | null>(null);
+  const [accumulatedTranscript, setAccumulatedTranscript] = useState('');
   
   const [streamingText, setStreamingText] = useState(''); // FOR REAL-TIME STREAMING
   const [isThinking, setIsThinking] = useState(false);
@@ -35,7 +36,7 @@ function App() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [chatHistory, interimTranscript, streamingText, isThinking]);
+  }, [chatHistory, interimTranscript, accumulatedTranscript, streamingText, isThinking]);
 
   const streamingTextRef = useRef(''); // Bypass typical closure scoping in WS callbacks
   
@@ -68,8 +69,10 @@ function App() {
             setInterimTranscript({data: msg.data, speaker: msg.speaker});
           } else if (msg.type === 'transcript') {
             setInterimTranscript(null);
+            setAccumulatedTranscript(prev => prev ? prev + " " + msg.data : msg.data);
           } else if (msg.type === 'question') {
             setInterimTranscript(null);
+            setAccumulatedTranscript('');
             setChatHistory(prev => [...prev, { id: Date.now().toString() + Math.random(), role: 'user', content: msg.data, speaker: msg.speaker }]);
             setIsThinking(true);
             updateStreamingText('');
@@ -166,6 +169,8 @@ function App() {
       if (isRecording) {
         setIsThinking(false);
         updateStreamingText('');
+      } else {
+        setAccumulatedTranscript('');
       }
     }
   };
@@ -223,7 +228,7 @@ function App() {
       ) : (
         <div className="chat-layout fade-in">
           <div className="chat-window">
-            {chatHistory.length === 0 && !streamingText && !interimTranscript && !isThinking ? (
+            {chatHistory.length === 0 && !streamingText && !interimTranscript && !accumulatedTranscript && !isThinking ? (
               <div className="empty-state">
                 <Mic size={48} className="empty-icon" />
                 <p>Ready to assist. Start recording or type a question.</p>
@@ -244,6 +249,14 @@ function App() {
                   <div className="message-wrapper user interim">
                     <div className="message-speaker">{interimTranscript.speaker.toUpperCase()} (Hearing...)</div>
                     <div className="message-bubble">{interimTranscript.data}</div>
+                  </div>
+                )}
+
+                {/* Accumulated Final Transcript */}
+                {accumulatedTranscript && (
+                  <div className="message-wrapper user">
+                    <div className="message-speaker">INTERVIEWER (Captured)</div>
+                    <div className="message-bubble">{accumulatedTranscript}</div>
                   </div>
                 )}
 
