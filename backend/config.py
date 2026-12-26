@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: Optional[str] = None
     DEEPGRAM_API_KEY: Optional[str] = None
     HF_TOKEN: Optional[str] = None
-    MODEL_NAME: str = "gemini-3.6-flash"  # Using flash for low latency by default
+    MODEL_NAME: str = "gemini-3.5-flash-lite"  # Using flash for low latency by default
     
     # Context Data
     RESUME_TEXT: Optional[str] = None
