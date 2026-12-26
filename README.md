@@ -47,6 +47,7 @@ Interview Copilot is a production-ready, AI-powered assistant designed to help c
 4. Click **Start Listening** when the interview begins.
 5. Suggestions will stream in whenever a question is detected.
 6. Use **Ctrl+Shift+H** to toggle the visibility of the overlay at any time.
+7. Everything can be controlled from the keyboard: press **Ctrl+Shift+Space** to jump to the overlay and **F1** to see all shortcuts.
 
 ## License
 

@@ -95,6 +95,8 @@ header h1 {
   padding: 6px 12px;
   border-radius: 20px;
   border: 1px solid var(--border-color);
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .status-dot {
@@ -139,13 +141,16 @@ header h1 {
   padding-bottom: 30px;
 }
 
-.chat-window::-webkit-scrollbar {
+.chat-window::-webkit-scrollbar,
+.content-area::-webkit-scrollbar {
   width: 6px;
 }
-.chat-window::-webkit-scrollbar-track {
+.chat-window::-webkit-scrollbar-track,
+.content-area::-webkit-scrollbar-track {
   background: transparent;
 }
-.chat-window::-webkit-scrollbar-thumb {
+.chat-window::-webkit-scrollbar-thumb,
+.content-area::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.2);
   border-radius: 4px;
 }
@@ -341,6 +346,8 @@ header h1 {
 .content-area {
   padding: 16px;
   flex-grow: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .section-title {
@@ -417,7 +424,7 @@ textarea:focus {
   background: #0d1117;
   padding: 16px;
   border-radius: 8px;
-  overflow-x: auto;
+  white-space: pre-wrap; /* wrap so long code never needs sideways scrolling */
   margin-top: 14px;
   margin-bottom: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -438,4 +445,45 @@ textarea:focus {
   padding: 0;
   font-size: 0.9em;
   color: #a5d6ff;
+}
+
+/* Keyboard controls */
+button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+kbd {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.shortcut-hint {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 0.85rem;
+}
+
+.shortcut-row dt {
+  flex: 0 0 220px;
+}
+
+.form-error {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: #fca5a5;
 }
