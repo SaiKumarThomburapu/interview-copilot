@@ -4,6 +4,8 @@ from transcriber import TranscriberPipeline
 from config import Settings
 import llm
 import asyncio
+import base64
+from typing import Optional
 from pydantic import BaseModel
 import json
 import os
@@ -56,7 +58,7 @@ async def transcript_callback(text: str, label: str, is_final: bool = True):
         except:
             pass
 
-async def question_callback(text: str, label: str):
+async def question_callback(text: str, label: str, image: Optional[bytes] = None):
     # When a trigger event is detected (Interviewer question or Candidate repetition)
     for ws in active_ws_clients:
         try:
@@ -65,7 +67,7 @@ async def question_callback(text: str, label: str):
             pass
             
     # Trigger memory-aware LLM to stream back dialogue-based suggestions
-    async for chunk in llm.generate_answer_stream(text, source=label):
+    async for chunk in llm.generate_answer_stream(text, source=label, image=image):
         for ws in active_ws_clients:
             try:
                 await ws.send_text(json.dumps({"type": "llm_chunk", "data": chunk}))
@@ -97,6 +99,10 @@ async def websocket_endpoint(websocket: WebSocket):
                 text = cmd.get("text", "")
                 if text:
                     asyncio.create_task(question_callback(text, "Candidate (Manual)"))
+            elif cmd.get("action") == "screen_question":
+                image = base64.b64decode(cmd.get("image", ""))
+                if image:
+                    asyncio.create_task(question_callback("Screen captured", "Candidate (Screen)", image))
     except WebSocketDisconnect:
         active_ws_clients.remove(websocket)
 

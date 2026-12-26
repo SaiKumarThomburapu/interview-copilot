@@ -1,5 +1,6 @@
 import json
 import asyncio
+from typing import Optional
 from google import genai
 from google.genai import types
 from config import Settings
@@ -73,7 +74,7 @@ def clear_history():
     chat_session = None
     conversation_history = []
 
-async def generate_answer_stream(new_context: str, source: str = "Interviewer"):
+async def generate_answer_stream(new_context: str, source: str = "Interviewer", image: Optional[bytes] = None):
     global client
     session = await ensure_session()
     if not session:
@@ -81,11 +82,20 @@ async def generate_answer_stream(new_context: str, source: str = "Interviewer"):
         return
     
     # Only send the NEW turn to the existing chat session
-    prompt = f"{source}: {new_context}\n\nProvide the next suggested response."
+    if image:
+        message = [
+            types.Part.from_bytes(data=image, mime_type="image/jpeg"),
+            "This is a screenshot of the candidate's screen. Find the main question, "
+            "problem or code shown in it and provide the next suggested response for it. "
+            "Ignore unrelated windows, menus and notifications.",
+        ]
+    else:
+        message = f"{source}: {new_context}\n\nProvide the next suggested response."
     
     try:
-        response = await session.send_message_stream(prompt)
+        response = await session.send_message_stream(message)
         async for chunk in response:
-            yield chunk.text
+            if chunk.text:  # some chunks carry only metadata
+                yield chunk.text
     except Exception as e:
         yield json.dumps({"error": str(e)})
