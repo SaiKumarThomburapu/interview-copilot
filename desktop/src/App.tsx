@@ -1,8 +1,8 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { Settings, Mic, Send } from 'lucide-react';
+import { Settings, Mic, Send, Camera } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import './index.css';
-import { adjustWindow } from './electron';
+import { adjustWindow, onScreenCaptured, requestScreenCapture } from './electron';
 import { SCROLL_STEP, SHORTCUTS } from './shortcuts';
 
 type View = 'chat' | 'config' | 'help';
@@ -225,6 +225,23 @@ function App() {
     }
   };
 
+  const handleScreenCaptured = (image: string | null) => {
+    if (isThinking || streamingText) return; // an answer is already on its way
+    if (!image || !ws.current || !isConnected) {
+      const reason = image ? 'The backend is not connected.' : 'Could not capture the screen.';
+      setChatHistory(prev => [...prev, { id: crypto.randomUUID(), role: 'assistant', content: `**Screen capture:** ${reason}`, speaker: 'System Alert' }]);
+      return;
+    }
+    ws.current.send(JSON.stringify({ action: 'screen_question', image }));
+    setIsThinking(true);
+    updateStreamingText('');
+    rawJsonBuffer.current = '';
+    followRef.current = true;
+  };
+
+  // Re-subscribed on every render so the handler always sees current state.
+  useEffect(() => onScreenCaptured(handleScreenCaptured));
+
   const toggleView = (target: View) => setView(current => (current === target ? 'chat' : target));
 
   // Scrolls the chat or the shortcut list. Returns false for any other key.
@@ -411,6 +428,16 @@ function App() {
                 className="chat-input"
               />
               <button 
+                type="button"
+                className="btn-send" 
+                onClick={requestScreenCapture} 
+                disabled={!isConnected || isThinking || !!streamingText}
+                title="Capture screen (Ctrl+Shift+Enter)"
+                aria-label="Capture screen and ask AI"
+              >
+                <Camera size={18} />
+              </button>
+              <button 
                 className="btn-send" 
                 onClick={handleManualSubmit} 
                 disabled={!isConnected || !manualQuestion.trim() || isThinking}
@@ -427,7 +454,7 @@ function App() {
               {isRecording ? 'Stop Session' : 'Start Session'}
               <kbd>Ctrl+L</kbd>
             </button>
-            <p className="shortcut-hint">Up/Down scroll &middot; Ctrl+, settings &middot; F1 all shortcuts</p>
+            <p className="shortcut-hint">Ctrl+Shift+Enter capture screen &middot; Up/Down scroll &middot; Ctrl+, settings &middot; F1 all shortcuts</p>
           </div>
         </div>
       )}

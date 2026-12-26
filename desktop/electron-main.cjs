@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, ipcMain } = require('electron');
+const { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain } = require('electron');
 const path = require('path');
 
 let mainWindow;
@@ -32,6 +32,29 @@ function adjustWindow(mode, key) {
     bounds.y = clamp(bounds.y + dy, area.y, area.y + area.height - bounds.height);
   }
   mainWindow.setBounds(bounds);
+}
+
+// Captures the whole monitor the overlay is on and sends it to the UI as a JPEG.
+// The overlay is never hidden or refocused, so nothing flickers; content protection
+// already keeps it out of the picture.
+async function captureScreen() {
+  const { screen } = require('electron');
+  try {
+    const display = screen.getDisplayMatching(mainWindow.getBounds());
+    const sources = await desktopCapturer.getSources({
+      types: ['screen'],
+      thumbnailSize: {
+        width: Math.round(display.size.width * display.scaleFactor),
+        height: Math.round(display.size.height * display.scaleFactor)
+      }
+    });
+    const source = sources.find((s) => s.display_id === String(display.id)) || sources[0];
+    if (!source || source.thumbnail.isEmpty()) throw new Error('No screen image available');
+    mainWindow.webContents.send('screen:captured', source.thumbnail.toJPEG(85).toString('base64'));
+  } catch (error) {
+    console.error('Screen capture failed:', error);
+    mainWindow.webContents.send('screen:captured', null);
+  }
 }
 
 function registerHotkey(accelerator, handler) {
@@ -132,6 +155,9 @@ function createWindow() {
     mainWindow.focus();
     isVisible = true;
   });
+
+  // Ctrl+Shift+Enter → Capture the screen and ask Gemini about it
+  registerHotkey('CommandOrControl+Shift+Enter', captureScreen);
 }
 
 app.whenReady().then(() => {
@@ -142,6 +168,7 @@ app.whenReady().then(() => {
 
   createWindow();
   ipcMain.on('window:adjust', (_event, mode, key) => adjustWindow(mode, key));
+  ipcMain.on('screen:capture', captureScreen);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -19,6 +19,7 @@ Everything can be done without a mouse. Press **F1** in the overlay to see this 
 |---|---|
 | Ctrl+Shift+H | Show or hide the overlay (works from any app) |
 | Ctrl+Shift+Space | Jump to the overlay, or back to the previous app (works from any app) |
+| Ctrl+Shift+Enter | Capture the screen and ask the AI about it (works from any app) |
 | Ctrl+L | Start or stop the listening session |
 | Enter | Send the typed question |
 | Up / Down | Scroll the chat |
@@ -32,7 +33,7 @@ Everything can be done without a mouse. Press **F1** in the overlay to see this 
 | Esc | Close settings or help, and return to the message box |
 | F1 | Show or hide this list |
 
-Except for the two marked "works from any app", shortcuts need the overlay to have keyboard focus.
+Except for those marked "works from any app", shortcuts need the overlay to have keyboard focus.
 
 ## Invisible Mode
 The window uses native Windows APIs to exclude itself from capture. When you share your screen in Teams, Zoom, or Slack, the overlay will be visible to **you** but will appear as a black box or be completely missing (transparent) to the **interviewer**.

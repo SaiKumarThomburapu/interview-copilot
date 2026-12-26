@@ -48,6 +48,7 @@ Interview Copilot is a production-ready, AI-powered assistant designed to help c
 5. Suggestions will stream in whenever a question is detected.
 6. Use **Ctrl+Shift+H** to toggle the visibility of the overlay at any time.
 7. Everything can be controlled from the keyboard: press **Ctrl+Shift+Space** to jump to the overlay and **F1** to see all shortcuts.
+8. Press **Ctrl+Shift+Enter** (or the camera button) to capture the whole screen and get an answer about what is on it. The screenshot is sent to Gemini.
 
 ## License
 

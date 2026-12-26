@@ -5,6 +5,7 @@ export const SCROLL_STEP = 60;
 export const SHORTCUTS = [
   { keys: 'Ctrl+Shift+H', action: 'Show or hide the overlay (works from any app)' },
   { keys: 'Ctrl+Shift+Space', action: 'Jump to the overlay, or back to the previous app (works from any app)' },
+  { keys: 'Ctrl+Shift+Enter', action: 'Capture the screen and ask the AI about it (works from any app)' },
   { keys: 'Ctrl+L', action: 'Start or stop the listening session' },
   { keys: 'Enter', action: 'Send the typed question' },
   { keys: 'Up / Down', action: 'Scroll the chat' },
